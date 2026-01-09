@@ -1,20 +1,21 @@
-{% extends 'base.html.twig' %}
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>Document</title>
 
-{% block title %}Hello ArticleController!{% endblock %}
-
-{% block body %}
-<style>
-    .example-wrapper { margin: 1em auto; max-width: 800px; width: 95%; font: 18px/1.5 sans-serif; }
-    .example-wrapper code { background: #F5F5F5; padding: 2px 6px; }
-</style>
-
-<div class="example-wrapper">
-    <h1>Hello Article! ✅</h1>
-
-    This friendly message is coming from:
-    <ul>
-        <li>Your controller at <code>C:/xampp/htdocs/test/b2dev1/symfony/src/Controller/ArticleController.php</code></li>
-        <li>Your template at <code>C:/xampp/htdocs/test/b2dev1/symfony/templates/article/index.html.twig</code></li>
-    </ul>
-</div>
-{% endblock %}
+		<script src="https://cdn.tailwindcss.com"></script>
+	</head>
+	<body>
+		<div class="grid grid-cols-2 gap-8 container mx-auto p-16">
+			{% for a in articles %}
+				<div class="border rounded shadow-lg p-4">
+                    <h2>{{ a.titre }}</h2>
+                    <p>Ecrit le {{ a.date|date('d/m/Y') }}</p>
+                    <img src="{{ asset('img/articles/' ~ a.img) }}" alt="" class="size-24 object-contain">
+                </div>
+			{% endfor %}
+		</div>
+	</body>
+</html>

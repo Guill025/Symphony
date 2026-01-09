@@ -10,6 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Route('/articles')]
 class ArticleController extends AbstractController
@@ -34,6 +35,13 @@ class ArticleController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $article->setCreatedAt(new \DateTime());
             $article->setAuthor($this->getUser());
+
+            $file = $form->get('img')->getData();
+            if ($file) {
+                $nom = 'article-' . uniqid() . '.' . $file->guessExtension();
+                $file->move(__DIR__ . '/../../public/img/articles', $nom);
+                $article->setImg($nom);
+            }
 
             $em->persist($article);
             $em->flush();

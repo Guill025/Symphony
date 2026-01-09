@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Annotation\Route;
 
 class AccueilController extends AbstractController {
 
-    #[Route('/accueil')]
+    #[Route('/accueil', name: 'app_home')]
     public function afficherAccueil(Request $request): Response {
         $n = rand(1, 10);
 
@@ -19,6 +19,12 @@ class AccueilController extends AbstractController {
         $obj->prenom = "Jean";
         $obj->age = 35;
 
+        $this->getUser(); // Entité User ou null si pas connecté
+
+        if (!rand(0,4)) {
+            // On ajoute une session flash (clef, valeur)
+            $this->addFlash('success', 'Joli succès !');
+        }
 
         return $this->render('accueil.html.twig', [
             'nombre' => $n,
