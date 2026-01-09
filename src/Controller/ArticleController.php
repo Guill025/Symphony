@@ -6,63 +6,91 @@ use App\Entity\Article;
 use App\Form\ArticleType;
 use App\Repository\ArticleRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
-final class ArticleController extends AbstractController {
-    #[Route('/articles/create', name: 'app_article_create')]
-    public function index(EntityManagerInterface $em, Request $request): Response {
+#[Route('/articles')]
+class ArticleController extends AbstractController
+{
+    #[Route('/', name: 'app_article_list')]
+    public function index(ArticleRepository $repo): Response
+    {
+        return $this->render('article/index.html.twig', [
+            'articles' => $repo->findAll(),
+        ]);
+    }
 
-        $article = new Article(); // On crée un nouvel article vide
-        $form = $this->createForm(ArticleType::class, $article); // On crée le formulaire en lui passant l'article vide
+    #[Route('/create', name: 'app_article_create')]
+    public function create(Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
 
-        // On "hydrate" le formulaire avec les données de la requête
-        // (Le formulaire gère la requête tout seul)
+        $article = new Article();
+        $form = $this->createForm(ArticleType::class, $article);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            // Si le formulaire a été soumis et que les données sont valides, on enregistre l'article
+            $article->setCreatedAt(new \DateTime());
+            $article->setAuthor($this->getUser());
+
             $em->persist($article);
             $em->flush();
 
             return $this->redirectToRoute('app_article_list');
         }
 
-        // Si on n'a pas soumis le formulaire, on affiche la vue avec le formulaire
         return $this->render('article/create.html.twig', [
-            'form' => $form
+            'form' => $form->createView(),
         ]);
     }
 
-    #[Route('/articles/remove', name: 'app_article_remove')]
-    function remove(ArticleRepository $ar, EntityManagerInterface $em) {
-        $articles = $ar->findAll();
+    #[Route('/{id}', name: 'app_article_show')]
+    public function show(Article $article): Response
+    {
+        return $this->render('article/show.html.twig', [
+            'article' => $article,
+        ]);
+    }
 
-        foreach ($articles as $article) {
-            $em->remove($article);
+    #[Route('/{id}/edit', name: 'app_article_edit')]
+    public function edit(
+        Article $article,
+        Request $request,
+        EntityManagerInterface $em
+    ): Response {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if ($article->getAuthor() !== $this->getUser()) {
+            throw $this->createAccessDeniedException();
         }
 
-        $em->flush();
+        $form = $this->createForm(ArticleType::class, $article);
+        $form->handleRequest($request);
 
-        return new Response('Articles supprimés');
+        if ($form->isSubmitted() && $form->isValid()) {
+            $em->flush();
+            return $this->redirectToRoute('app_article_list');
+        }
+
+        return $this->render('article/edit.html.twig', [
+            'form' => $form->createView(),
+        ]);
     }
 
-    #[Route('/articles', name: 'app_article_list')]
-    function list(ArticleRepository $ar): Response {
+    #[Route('/{id}/delete', name: 'app_article_delete')]
+    public function delete(Article $article, EntityManagerInterface $em): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
 
-        /**
-         * $ar est une instance de ArticleRepository
-         * On le reçoit en argument de la méthode list() 
-         * grâce au mécanisme d'injection de dépendances de Symfony
-         */
+        if ($article->getAuthor() !== $this->getUser()) {
+            throw $this->createAccessDeniedException();
+        }
 
-        $articles = $ar->findAll(); // On récupère tous les articles en base de données
+        $em->remove($article);
+        $em->flush();
 
-        // Puis on les passe à la vue pour affichage
-        return $this->render('article/index.html.twig', [
-            'articles' => $articles
-        ]);
+        return $this->redirectToRoute('app_article_list');
     }
 }
